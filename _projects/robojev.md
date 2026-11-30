@@ -29,6 +29,8 @@ RoboJev tests whether these models can drive a 7-DoF Rokae AR5 arm through the a
 - **[RobotJev](https://github.com/Vector-xxr/RobotJev)** (September 23–30, 2026) uses the open models Laya and PlayJev with a two-finger gripper.
 - **[RobotDecision](https://github.com/Vector-xxr/RobotDecision)** (October 12–15, 2026) uses the OpenAI Decisions API with an Inspire dexterous hand.
 
+A later build, **v1.5**, turns the grasp into a platform atomic action on a Tianji Marvin arm. It keeps the same gripper and top camera, and replaces model servoing with tracking and analytic planning; an optional mode lets a person choose the grasp pose in the browser.
+
 ## RobotJev
 
 ### From Jev to Laya to PlayJev
@@ -48,7 +50,7 @@ Two details mattered:
 - Only axes with at least 30% of the largest offset are drawn. With both axes drawn, the model often corrected the smaller one first.
 - Oscillation in the loop came from step sizes, not from the model, which chose correctly at every step. The per-axis dead zone was set to half a fine step, and the coarse or fine step is chosen from the error on the selected axis rather than the total distance.
 
-### Grasping pipeline
+### Grasping pipeline (v1.0)
 
 PlayJev only aligns the last few centimetres. Everything else is measured: where the object is, how tall and wide it is, and how hard to squeeze.
 
@@ -71,6 +73,99 @@ The arm stops if it receives no command for 0.25 s, so a watchdog thread resends
 | PlayJev on real camera images (zero-shot) | Unusable |
 | PlayJev on Snake boards | 120/120 directions, unchanged under mirroring |
 | Real-robot grasping | Ping-pong ball (2 mm alignment error), blue socket (3.7 mm), yellow tape (4.7 mm), egg (fragile setting), water bottle (by the cap), ball in a tray (straight approach). Failed on a white charger. |
+
+### Implementation (v1.5, current build)
+
+The version now deployed on the robot platform is a rewrite. It exposes two atomic actions, **grasp** and **grasp_select**, which a bridge process on the workstation executes when the platform sends a plan. Finding, tracking, planning, approach, closing and recovery are shared; the actions differ only in where the grasp pose comes from. This build does not call a decision model: alignment, force and success are measured, and the pose is planned.
+
+| | Grasp | Optional grasp |
+| --- | --- | --- |
+| Grasp pose | analytic planning from the object's width and height | GraspGenX candidates plus analytic ones, **chosen by a person in the browser** |
+| Human input | none, unless no object is found | pick 1–5 in a pop-up; number 1 is used after 60 s |
+| Parameters | target (text or reference image), grasp depth, speed | target, speed |
+| Shared | finding, tracking, streaming, safety gate, close test, lift, put-back | same |
+
+#### Platform
+
+- **Arm.** Right arm B of a Tianji Marvin, the only arm moved.
+- **End effector.** Flange, a six-axis force sensor (Ø80 × 28 mm, about 50 mm with the adapter), then the TG9801 gripper. The tool centre point is the grip centre, 135 mm along flange +Z and unrotated; tool X is the opening direction and tool Z the approach direction. The fingertips are 75 mm beyond the TCP, and the last 45 mm of the fingers are the pads. Load 1.33 kg.
+- **Gripper.** Modbus at 115200. The reading is 0 fully open and 1 closed; an empty close reads 0.99–1.05, and holding an object normally reads 0.3–0.9.
+- **Camera.** One Gemini 335 above the table, depth aligned to colour, with a stored extrinsic. The world frame is the right arm base, +X right, +Y forward, +Z up, in metres. The observation pose is [90, −90, 0, 0, 0, 0, 0]°, TCP at (174, 0, 831) mm, chosen so the arm does not block the camera.
+
+#### Before moving
+
+A disabled bridge or a missing extrinsic stops the run before the first step and states the reason. The camera opens without a reset, and USB is reset only if the frame rate is wrong. The arm and gripper connect, and the controller's tool for arm B is checked: all zeros, which means the controller restarted, are restored from the controller file; any other value stops the run. The gripper reading is then checked. Between 0.05 and 0.95 means something is held while the bridge does not remember holding it, so the run stops and asks for recovery instead of dropping the object when the gripper opens. At start-up the bridge also disables itself if the arm is not at the observation pose or the gripper looks occupied.
+
+#### Camera check
+
+Each run compares a fresh frame with the calibration reference. ORB features vote for the largest consistent motion; more than 4 px of translation or 0.5° of rotation is suspicious. A suspicion is rechecked on the top 23% band of the image, where the far shelf and table edge are never moved, using both features and phase correlation; the camera counts as moved only if both agree. A table tilt above 1.5° according to the extrinsic also counts. If the camera moved, the run stops and asks for recalibration. This covers the camera only: a shifted robot base is invisible to it, and a 12 cm base shift produced an empty grasp in testing.
+
+The table plane is re-estimated from each frame and used for collision checks; a large change is adopted only once the support under the target agrees with it.
+
+#### Finding the object
+
+- **Text.** Chinese is translated through a fixed glossary, and a word outside it is an error. Depth bumps give candidates, YOLO-World boxes them, MobileSAM segments them, and CLIP ranks them by the text; the best graspable one of the top three is used.
+- **Reference image.** YOLO finds the object in the reference and in the camera frame, depth adds candidates, and CLIP with the background removed plus colour score them. The best must lead the second by at least 0.15.
+- **Neither.** The browser waits 120 s for a click, and the clicked point is segmented.
+
+An object is graspable only if the planner below finds a solution for it.
+
+#### Tracking
+
+MobileSAM re-segments each frame from the previous mask, and an α–β filter gives position and velocity. Pixels measured at table height are dropped as shadow, while pixels without depth are kept. The centre is taken from the full mask horizontally, with depth-less pixels projected onto the top surface, and from measured depth vertically; using only valid depth made the centre jump 1–3 cm between frames and look like motion. A predicted region covered at least 8% by the arm's projection is occluded, and the position freezes at the last sighting; unoccluded with no measurement for 0.5 s is lost. Planning reads the tracker's recent frames instead of taking another picture.
+
+#### Planning
+
+The support plane is the horizontal surface directly under the object, including a plate or board. Height is the 97th percentile above that plane. Objects under 70 mm are grasped at half height; taller ones are measured layer by layer down from the top until the width changes, so a bottle is grasped by the cap. The grasp point and widths use the points above the grasp height, including the filled depth holes.
+
+The gripper cannot point straight down, because the table is at shoulder height and J6 bends only ±60°. Tilts of 75°, 45° and 60° from vertical are tried in that order, and the opening direction stays horizontal across 12 headings from 0° to 165° in 15° steps; widths above 98 − 12 mm are skipped. Each candidate is checked end to end:
+
+- the TCP retreats along the approach so the grasp point sits at the requested depth inside the pads; without a depth the deepest feasible one is used, stopping where the palm would touch the object;
+- the lowest point of the gripper, modelled as the open fingers plus body and force-sensor section, stays at least 5 mm above the support, lifting the grasp point up the object if needed;
+- inverse kinematics succeeds (the SDK solver, then a scan of arm angles), with joint-limit margins, clearance for elbow, wrist and flange from the table, and no reach across the body;
+- the scene point cloud does not intersect the gripper at the grasp, approach and descent poses;
+- a pre-grasp 10 cm back along the approach (8 or 6 cm if that is unreachable) has a valid straight-line move to the grasp, and the joint path from 200 mm above to the observation pose is clear.
+
+If nothing passes, the action reports that it cannot grasp, with a count per reason. If the requested depth is impossible, it uses the closest depth it can and says so rather than failing.
+
+#### Execution
+
+The gripper pre-opens to the widest object direction plus 12 mm. The arm goes from the observation pose to the point 200 mm above by joint interpolation, through an intermediate pose if needed. From there to the pre-grasp it moves at 40 mm/s, and from pre-grasp to grasp at 15 mm/s, both scaled by the platform's speed setting. Joint targets are streamed at 100 Hz, and the endpoint follows the tracker, correcting laterally at up to 40 mm/s. If the target moves, the arm stops and waits. Before the last 30 mm the target must be settled below 10 mm/s (20 mm/s while occluded) with a small lateral error, and no lateral correction is applied inside 30 mm.
+
+If the target moves several centimetres or is lost, the approach is abandoned: the arm retreats, lifts vertically and replans in place, at most twice. After a loss it takes a new frame and finds the object again.
+
+A safety gate runs during streaming. Stale controller frames, an arm error, a mismatched command echo, a following error above 3°, excessive smoothing lag, or a change in the controller's external force estimate beyond 10 N·m on J1–J2, 6 on J3–J4 and 3 on J5–J7 triggers a soft stop and disables the bridge.
+
+#### Closing and recovery
+
+The gripper closes at force 50 and speed 1000. A reading of 0.95 or more means it closed empty: the object is put down, the gripper opens, the arm lifts, and the object is relocated and grasped again, up to three times without returning to the observation pose. On success the arm lifts 60 mm vertically and the camera checks that the object came with it.
+
+The bridge remembers what it holds and where it grasped, in memory only; this is why the gripper is checked at start-up and before every run.
+
+#### After the grasp
+
+- **End** puts a held object back along one of several fully checked routes (level to above the drop point and down, lower first and then across, or a joint-space change of arm angle), opens, retracts and returns to the observation pose.
+- **Release** lowers to the grasp height where the arm is, opens and lifts 60 mm. If the point is out of reach it still releases within 10 mm and refuses above that.
+- **Move** translates the TCP and truncates the path to what is reachable, reporting the shortfall.
+- **Recover** is the browser button for a stopped or disabled bridge. It shows a camera frame, asks whether to release or keep a closed gripper and retreat, then backs off along the approach, lifts and returns home, checking every segment, and re-enables the bridge.
+
+#### Optional grasp
+
+Optional grasp adds one stage between finding and tracking: choosing the pose.
+
+The object's masked points are prepared for GraspGenX. Because the camera mostly sees the top face, the edge ring is extruded vertically down to the support plane on a 3 mm grid, otherwise the generator only proposes grasps on the top edge. A local GraspGenX service generates candidates with a gripper description that must match the tool (flange face, Ø80 × 50.5 mm force-sensor section, TCP 135 mm ahead); a mismatch is refused. Each generated pose is converted to the TCP frame and both 180° finger symmetries are tried. About 1000 poses are generated per round and verified in score order until 40 pass.
+
+Each candidate is screened: the opening axis is within 15° of horizontal, the pads contain at least min(15 mm, half the object height), inverse kinematics and the table, neighbour and approach checks pass, and the 60 mm lift is pre-checked. If the palm is too close to the table, the pose retreats along the approach.
+
+Analytic candidates are added with the same planner as plain grasp, at tilts from 82.5° down to 15° in 7.5° steps, at the object centre and at ±30% along a long object, across the opening directions, with the same grip and lift checks. GraspGenX's discriminator scores them. Up to five are kept that differ by at least 40° in pose, relaxed to 25°, 15° and 10° if needed, or by at least 3 cm in grip centre.
+
+The browser then shows a top view with both fingers, contact points, approach arrows and a number for every candidate, plus a side-view card per candidate, three per row, scrolling. Each candidate gets a sentence: which side it comes from, how far it tilts, how the fingers close, the gripped width, how far below the top it grips, and which end of the object. The bridge asks the question with the image; the pop-up offers 1 to N or "do not grasp". With no answer in 60 s, candidate 1 is used. Choosing "do not grasp" returns home and fails the step.
+
+After the choice, every replan is constrained to it. If the object centre is still within 2 cm, the chosen pose is reused after a feasibility check, without re-scoring, so it cannot be replaced. If the object moved further, or the chosen pose no longer works, candidates are regenerated (at least 12) and the one closest in direction and position is taken, with the difference logged. Approach, closing, retries and put-back are the same as plain grasp.
+
+#### Logs and tests
+
+Every run writes a directory with the full log, the platform plan, the first frame and mask, the tracker and stream records (the stream at 10 ms), control steps, lost-target frames and, for optional grasp, the candidate image and poses. Offline suites cover planning, the safety gate, put-back routes, grasp depth, table estimation, depth-hole filling, gripper checks and the camera check, plus the bridge, tracking, optional grasp and reference matching.
 
 ## RobotDecision
 
@@ -140,7 +235,7 @@ Embodied use still needs **domain adaptation**. Zero-shot, the models cannot rea
 
 ## Hardware
 
-| Component | RobotJev | RobotDecision |
+| Component | RobotJev (v1.0) | RobotDecision |
 | --- | --- | --- |
 | Arm | Rokae AR5 (7-DoF) | Rokae AR5 (7-DoF) |
 | End effector | Hangkai HKVR-TG9801 two-finger gripper (98 mm) | Inspire RH56E2 dexterous hand |
