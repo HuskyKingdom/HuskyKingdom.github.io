@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <!-- Head -->
+  <head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">    <!-- Metadata, OpenGraph and Schema.org -->
+    
+
+    <!-- Standard metadata -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Force-Based Insertion | Yuhang Song</title>
+    <meta name="author" content="Yuhang Song">
+    <meta name="description" content="A 50 Hz reinforcement-learning policy that inserts a charger into a power strip from wrist force and torque, with vision used only for coarse alignment.">
+    <meta name="keywords" content="Yuhang Song, 宋宇航, Yuhang Song Liverpool, University of Liverpool, National Tsing Hua University, TOPSOFT, TOPSOFT INT, topsoftint, 英国利物浦大学, 国立清华大学, topsoft 极致网络, embodied AI">
+
+    <!-- OpenGraph -->
+    <meta property="og:site_name" content="Yuhang Song">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Force-Based Insertion | Yuhang Song">
+    <meta property="og:url" content="https://yhscode.com/projects/force_insertion/">
+    <meta property="og:description" content="A 50 Hz reinforcement-learning policy that inserts a charger into a power strip from wrist force and torque, with vision used only for coarse alignment.">
+    <meta property="og:image" content="https://yhscode.com/assets/img/og_card.jpg">
+    <meta property="og:image:alt" content="Yuhang Song (宋宇航)">
+    <meta property="og:locale" content="en_GB">
+    <meta property="og:locale:alternate" content="zh_CN">
+
+    <!-- Twitter card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Force-Based Insertion | Yuhang Song">
+    <meta name="twitter:description" content="A 50 Hz reinforcement-learning policy that inserts a charger into a power strip from wrist force and torque, with vision used only for coarse alignment.">
+    <meta name="twitter:image" content="https://yhscode.com/assets/img/og_card.jpg">
+    
+
+    <!-- Schema.org -->
+    
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://yhscode.com/#person",
+            "name": "Yuhang Song",
+            "alternateName": "宋宇航",
+            "givenName": "Yuhang",
+            "familyName": "Song",
+            "url": "https://yhscode.com/",
+            "image": "https://yhscode.com/assets/img/og_card.jpg",
+            "jobTitle": "Ph.D. Student",
+            "affiliation": [
+              { "@type": "CollegeOrUniversity", "name": "University of Liverpool", "url": "https://www.liverpool.ac.uk/" },
+              { "@type": "CollegeOrUniversity", "name": "National Tsing Hua University", "url": "https://www.nthu.edu.tw/" }
+            ],
+            "worksFor": { "@id": "https://yhscode.com/#organization" },
+            "knowsAbout": ["Embodied AI","World Action Model","Physical Intelligence","Robotics","Deep Reinforcement Learning","Vision-and-Language Navigation"],
+            "sameAs": ["https://orcid.org/0009-0008-7920-2997","https://scholar.google.com/citations?user=SctJiMEAAAAJ","https://github.com/HuskyKingdom","https://www.linkedin.com/in/yuhang-song-5727b9195"]
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://yhscode.com/#organization",
+            "name": "TOPSOFT INT",
+            "alternateName": ["TOPSOFT","TOPSOFT Group","topsoftint","TOPSOFT 极致网络"],
+            "foundingDate": "2016",
+            "founder": { "@id": "https://yhscode.com/#person" }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://yhscode.com/#website",
+            "url": "https://yhscode.com/",
+            "name": "Yuhang Song",
+            "alternateName": "宋宇航",
+            "inLanguage": ["en", "zh"],
+            "publisher": { "@id": "https://yhscode.com/#person" }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://yhscode.com/projects/force_insertion/",
+            "url": "https://yhscode.com/projects/force_insertion/",
+            "name": "Force-Based Insertion | Yuhang Song",
+            "description": "A 50 Hz reinforcement-learning policy that inserts a charger into a power strip from wrist force and torque, with vision used only for coarse alignment.",
+            "isPartOf": { "@id": "https://yhscode.com/#website" },
+            "about": { "@id": "https://yhscode.com/#person" }
+          }
+        ]
+      }
+    </script>
+
+
+    <!-- Bootstrap & MDB -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha256-DF7Zhf293AJxJNTmh5zhoYYIMs2oXitRfBjY+9L//AY=" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mdbootstrap@4.20.0/css/mdb.min.css" integrity="sha256-jpjYvU3G3N6nrrBwXJoVEYI/0zw8htfFnhT9ljN3JJw=" crossorigin="anonymous">
+
+    <!-- Bootstrap Table -->
+    <link defer rel="stylesheet" href="https://unpkg.com/bootstrap-table@1.21.4/dist/bootstrap-table.min.css">
+
+    <!-- Fonts & Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" integrity="sha256-HtsXJanqjKTc8vVQjO4YMhiqFoXkfBsjBWcX91T1jr8=" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.1/css/academicons.min.css" integrity="sha256-i1+4qU2G2860dGGIOJscdC30s9beBXjFfzjWLjBRsBg=" crossorigin="anonymous">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap">
+
+    <!-- Code Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jwarby/jekyll-pygments-themes@master/github.css" media="" id="highlight_theme_light">
+
+    
+    <!-- Sidebar Table of Contents -->
+    <link href="https://cdn.rawgit.com/afeld/bootstrap-toc/v1.0.1/dist/bootstrap-toc.min.css" rel="stylesheet">
+    
+
+    <!-- Styles -->
+    
+    <link rel="shortcut icon" href="data:image/svg+xml,&lt;svg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22&gt;&lt;text%20y=%22.9em%22%20font-size=%2290%22&gt;H&lt;/text&gt;&lt;/svg&gt;">
+    
+    <link rel="stylesheet" href="/assets/css/main.css">
+    <link rel="canonical" href="https://yhscode.com/projects/force_insertion/">
+
+    <!-- Dark Mode -->
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jwarby/jekyll-pygments-themes@master/native.css" media="none" id="highlight_theme_dark">
+
+    <script src="/assets/js/theme.js"></script>
+    <script src="/assets/js/dark_mode.js"></script>
+    
+
+  </head>
+
+  <!-- Body -->
+  <body class="fixed-top-nav sticky-bottom-footer">
+
+    <!-- Header -->
+    <header>
+
+      <!-- Nav Bar -->
+      <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top">
+        <div class="container">
+          <a class="navbar-brand title" href="/">Yuhang Song</a>
+          <!-- Navbar Toggle -->
+          <button class="navbar-toggler collapsed ml-auto" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar top-bar"></span>
+            <span class="icon-bar middle-bar"></span>
+            <span class="icon-bar bottom-bar"></span>
+          </button>
+
+          <div class="collapse navbar-collapse text-right" id="navbarNav">
+            <ul class="navbar-nav ml-auto flex-nowrap">
+
+              <!-- About -->
+              <li class="nav-item ">
+                <a class="nav-link" href="/">About</a>
+              </li>
+              
+              <!-- Blog -->
+              <li class="nav-item ">
+                <a class="nav-link" href="/blog/">Blog</a>
+              </li>
+
+              <!-- Other pages -->
+              <li class="nav-item ">
+                <a class="nav-link" href="/projects/">Projects</a>
+              </li>
+
+              <!-- Toogle theme mode -->
+              <li class="toggle-container">
+                <button id="light-toggle" title="Change theme">
+                  <i class="fas fa-moon"></i>
+                  <i class="fas fa-sun"></i>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+
+    </header>
+
+
+    <!-- Content -->
+    <div class="container mt-5">
+      
+        
+        <div class="row">
+          <!-- sidebar, which will move to the top on a small screen -->
+          <div class="col-sm-3">
+            <nav id="toc-sidebar" class="sticky-top"></nav>
+          </div>
+          <!-- main content area -->
+          <div class="col-sm-9">
+            <!-- page.html -->
+        <div class="post page-shell page-force-based-insertion">
+
+          <header class="post-header">
+            <h1 class="post-title">Force-Based Insertion</h1>
+            <p class="post-description">A 50 Hz reinforcement-learning policy that inserts a charger into a power strip from wrist force and torque, with vision used only for coarse alignment.</p>
+          </header>
+
+          <article>
+            <div class="row justify-content-center">
+    <div class="col-sm-5 mt-3 mt-md-0">
+        
+
+<figure>
+
+  
+
+  <video src="/assets/video/insertanything/run_04.mp4" class="img-fluid rounded z-depth-1" width="auto" height="auto" controls="" muted=""></video>
+
+  
+
+</figure>
+
+    </div>
+</div>
+<div class="caption">
+    A real-robot run. The policy inserts the charger into a socket of the power strip, correcting the last millimetres from wrist force and torque.
+</div>
+
+<h2 id="overview">Overview</h2>
+
+<p>The last millimetres of an insertion are decided by contact, not by vision. A camera can find the socket to within a few millimetres, but the prongs still have to pass a shutter, find two chamfered holes and slide in without wedging. On a Marvin M6S arm, the camera places the plug 11 mm above the estimated hole and a learned policy takes over from there.</p>
+
+<p>The policy runs at <strong>50 Hz</strong> on a six-axis force/torque sensor at the wrist and outputs six-degree-of-freedom pose targets, which the arm’s Cartesian impedance controller tracks. It is not locked upright: it may tilt up to ±8° about the world horizontal axes and rotate up to ±8° about the vertical, so it can follow the socket instead of forcing a fixed orientation.</p>
+
+<ul>
+  <li>
+<strong>82.4%</strong> success after 6000 training iterations, evaluated on 2048 episodes under the training randomisation.</li>
+  <li>
+<strong>0%</strong> force-limit failures at that point; median time to insert <strong>2.8 s</strong>, median peak contact force <strong>27 N</strong>.</li>
+  <li>Unlocking the orientation is the largest single gain: <strong>89.6% to 99.5%</strong> in the standard simulation and <strong>41.4% to 59.2%</strong> in the harder one.</li>
+</ul>
+
+<p>The hardware is a TG-9801 gripper holding an apple60 charger, an XJC-6F six-axis sensor (28 mm thick) between the flange and the gripper, and a bull_2x5 power strip with protective shutters.</p>
+
+<h2 id="method">Method</h2>
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        <figure>
+
+  <picture>
+    
+
+    <!-- Fallback to the original file -->
+    <img src="/assets/img/insertanything/method.png" class="img-fluid rounded z-depth-1" width="auto" height="auto" title="Method overview" onerror="this.onerror=null; $('.responsive-img-srcset').remove();">
+
+  </picture>
+
+</figure>
+
+    </div>
+</div>
+<div class="caption">
+    Method. Vision and the arm hand the task over 11 mm above the estimated hole (left). The policy then closes a 50 Hz loop over 216 inputs, including 16 steps of force and position history, and outputs pose increments that the arm's Cartesian impedance controller tracks (right).
+</div>
+
+<h3 id="hand-over-and-control-point">Hand-over and control point</h3>
+
+<p>The camera gives the hole position with an error of a few millimetres, the arm moves to 11 mm above it and stops, and the policy controls the rest. The controlled point is the midpoint between the two prong tips, with its z axis along the prongs, obtained from a transform taught after the sensor is mounted.</p>
+
+<p>Each policy step lasts 20 ms. The target pose is converted to joint angles by inverse kinematics and sent to the controller, which runs Cartesian impedance control with K = 3000 N/m and 100 N·m/rad, damping 0.8 and 0.4, null-space stiffness and damping 20 and 1, and the impedance point 135 mm ahead of the flange.</p>
+
+<h3 id="actions">Actions</h3>
+
+<p>Six numbers in [−1, 1] are integrated into a pose relative to the hover pose. Every component except height is an increment on the previous target, so the action cannot drift away from the socket over a long episode; tilt and rotation are also measured from the hover orientation, not accumulated absolutely.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Component</th>
+      <th>Update</th>
+      <th>Limit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Forward and lateral</td>
+      <td>0.5 mm per step, added to the offset from the hover point</td>
+      <td>±10 mm</td>
+    </tr>
+    <tr>
+      <td>Height</td>
+      <td>Smoothed action × 15 mm/s × 20 ms</td>
+      <td>At most 13.33 mm below the prong tips, about 40 N at 3000 N/m</td>
+    </tr>
+    <tr>
+      <td>Tilt about world x and y</td>
+      <td>0.25° per step</td>
+      <td>±8° each</td>
+    </tr>
+    <tr>
+      <td>Rotation about vertical</td>
+      <td>0.25° per step</td>
+      <td>±8°</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The vertical action is low-pass filtered (0.2 new, 0.8 previous) and moves at most 0.3 mm per step, which keeps the contact force smooth while still allowing a firm press.</p>
+
+<h3 id="observations">Observations</h3>
+
+<p>The policy reads 216 numbers, all in the world frame. It uses no joint angles, joint velocities, end-effector velocities or forces reconstructed from joint torques, because those are either inaccurate on the real robot or unnecessary.</p>
+
+<ul>
+  <li>
+<strong>Current step, 24 numbers:</strong> prong-tip position relative to the estimated hole (×100), the previous target minus the current tip position (×100), the three force components (÷10 N), the three torque components about the prong tip (÷0.5 N·m), the position action from two steps earlier, the accumulated tilt about x and y (÷8°) and rotation about vertical (÷8°), the pose action from two steps earlier, and the last target orientation minus the current orientation as a rotation vector (×10).</li>
+  <li>
+<strong>History, 192 numbers:</strong> the six force values and the six position values above, over the last 16 steps (0.32 s). At the start of an episode the history is filled with the first step.</li>
+</ul>
+
+<p>The force reading is averaged over each 20 ms window, about 220 samples on the real robot. Tool gravity is removed with parameters calibrated offline (mass, centre of mass, zero offset and mounting angle below the sensor), the residual is zeroed at the hover pose, the vector is rotated into the world frame, and the moment is moved to the prong tip. Inertial forces from tool acceleration are deliberately not removed, because they are also present in training.</p>
+
+<h3 id="network">Network</h3>
+
+<p>The force history (6 channels × 16 steps) and the position history (6 channels × 16 steps) pass through separate one-dimensional convolutional encoders, each with two kernel-3 layers and ELU activations, followed by a fully connected layer. The force encoder keeps 32 channels and outputs 32 features; the position encoder keeps 16 and outputs 16. These 48 features are concatenated with the 24 current values into 72 inputs, and a 512 → 256 → 128 ELU network outputs the six action means. Inputs are normalised with training statistics and clipped to ±5. The action standard deviation is a learned parameter during training and is not used at deployment, where the mean is executed directly. A separate 256 → 128 → 64 value network sees additional ground-truth simulator state (true hole and tip poses, clearance, charger mass, friction and contact force) and is only needed for training.</p>
+
+<h3 id="reward">Reward</h3>
+
+<p>The reward is dense over each 20 ms step. It combines three exponential kernels on the distance from four points along the prongs to their fully inserted positions, a lateral-alignment term with a 2 mm scale, insertion depth up to the 16 mm full depth, a bonus once 6 mm is reached, 0.5 for opening the shutter and 0.2 for aligning the prong line with the slot. It penalises peak contact force above 20 N, pressing harder than 15 N before entering, lateral scraping above 5 mm/s, the charger twisting in the gripper, large single-step joint motion and large actions. Success pays 2.0, plus a terminal bonus equal to the discounted sum of the maximum per-step reward, about 1323, so finishing early never scores worse than stalling.</p>
+
+<p>An episode ends in success at an insertion depth of at least 12 mm with lateral error under 1 mm, prong tilt under 3.5° and prong-line misalignment under 3°. It ends in failure if the 20 ms mean force exceeds 55 N, the charger twists more than 4° in the gripper, one joint has to turn more than 3° in a step, a joint comes within 2° of its limit or J6/J7 within 3° of their interference curve, or 8 s pass.</p>
+
+<h3 id="simulation-and-training">Simulation and training</h3>
+
+<p>Training uses MuJoCo Warp with a 2 ms physics step, ten physics steps per policy step and 4096 parallel scenes. The arm uses the manufacturer’s URDF with the real controller limits and the J6/J7 interference curve, the controller follows the SDK impedance parameters, and the tool transform, sensor mass and geometry come from the mounted hardware. The socket has 0.25 mm clearance per side and a 1.2 × 1.5 mm chamfer; the shutter opens after a 6–12 N press held for 0.2–0.6 s; the charger is held by a rotational joint with 0.08–0.6 N·m of friction torque, so it can twist under load. Wrist lag measured on the real robot is included, as are calibrated joint friction and a sensor model with noise, bias, drift and gain error.</p>
+
+<p>The randomisation covers a hole 1–8 mm from the hover point, strip placement of −2 to +4 cm front to back, ±4 cm left to right, ±10° of rotation and ±1.5° of tilt, a charger grip angle of 15° ± 6°, prong misalignment and roll, contact friction of 0.18–0.6, shutter force and timing, joint friction, command delay and sensor errors. Difficulty starts at 30% of these ranges and grows by 5% whenever recent success exceeds 40%, falling by 5% below 25%; this run reached the full range at iteration 486.</p>
+
+<p>PPO is run for 6000 iterations with 4096 scenes and 64 steps per scene, about 260,000 steps per iteration, four update epochs of 8192 samples, γ = 0.995, GAE λ = 0.95, clipping 0.2, a KL-adaptive learning rate starting at 1e-4 and about 8.5 hours on one H100.</p>
+
+<h2 id="results">Results</h2>
+
+<h3 id="training">Training</h3>
+
+<p>Success is measured deterministically on 2048 episodes with the training randomisation:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Iteration</th>
+      <th>300</th>
+      <th>500</th>
+      <th>1000</th>
+      <th>2000</th>
+      <th>3000</th>
+      <th>4000</th>
+      <th>5000</th>
+      <th>6000</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Success</td>
+      <td>19.2%</td>
+      <td>68.8%</td>
+      <td>78.3%</td>
+      <td>80.1%</td>
+      <td>78.1%</td>
+      <td>77.1%</td>
+      <td>81.9%</td>
+      <td><strong>82.4%</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>At iteration 6000, 11.5% of episodes time out and 6.0% end with the charger twisted in the gripper; none reach the force limit. Successful insertions take a median of 2.8 s, and the median peak contact force is 27 N.</p>
+
+<h3 id="what-mattered">What mattered</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th>Comparison</th>
+      <th>Result</th>
+      <th>Reading</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Rule-based press with residual correction vs full policy with locked orientation</td>
+      <td>65.9% vs 92%</td>
+      <td>Letting the policy control the motion beats correcting a hand-written rule.</td>
+    </tr>
+    <tr>
+      <td>Reduced observations with temporal encoding vs the earlier full-state policy</td>
+      <td>89.6% vs 90.8%</td>
+      <td>Joint angles and velocities can be dropped without loss, and are easier to compute accurately on the robot.</td>
+    </tr>
+    <tr>
+      <td>Locked vs unlocked orientation</td>
+      <td>89.6% → 99.5% standard; 41.4% → 59.2% harder</td>
+      <td>Freeing the tilt and rotation is the largest single improvement.</td>
+    </tr>
+    <tr>
+      <td>Training on the standard vs the harder simulation</td>
+      <td>59.2% → 90.6% and 94.6% on the hard set; above 99% on the standard set</td>
+      <td>Wider randomisation helps difficult cases at almost no cost on easy ones.</td>
+    </tr>
+    <tr>
+      <td>Twelve single-factor consistency tests</td>
+      <td>Worst case 91.6% unlocked vs 59.6% locked</td>
+      <td>The unlocked policy is far less sensitive to unverified simulation details.</td>
+    </tr>
+    <tr>
+      <td>Aligned to the real robot: unlocked vs locked</td>
+      <td>82.4% vs about 42%</td>
+      <td>With a locked orientation and the prong line starting more than 4.5° off, success falls to 6%; the unlocked policy stays at 78–83% at every starting angle.</td>
+    </tr>
+    <tr>
+      <td>Hover pose with the hand rotated 180°</td>
+      <td>72.9% → 44.7%</td>
+      <td>The charger body is offset to one side of the prongs, so the hand orientation must match training; 48% of episodes ended with the charger twisted.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 id="deployment-checks">Deployment checks</h3>
+
+<p>The policy and its input normalisation are exported to TorchScript. Before the arm is allowed to move, the real-robot program replays 16 recorded episodes and rebuilds every input and target with its own code; on this build the 3256 replayed steps agree with the training environment to within 2 × 10⁻⁶, and the target poses match exactly. The force sensor is read over Modbus RTU, compensated and zeroed at the hover pose, and the run is refused if the residual exceeds 5 N. Start poses outside the trained strip-placement range are also refused. On the robot, insertion is considered complete when the prongs reach 12 mm below first contact, or stop moving after 8 mm below contact; the last target is then held.</p>
+
+<h2 id="limitations">Limitations</h2>
+
+<ul>
+  <li>The socket chamfer and the force needed to push the shutter open were not measured; the simulator is tuned to “2 mm of error can still be pressed in” and “6–12 N opens the shutter”.</li>
+  <li>The sensor mass (0.3 kg) is estimated, and the torque reference point has not been checked against the datasheet.</li>
+  <li>The policy was trained for one strip-placement region (front-back −2 to +4 cm, left-right ±4 cm, ±10° rotation). A different position changes joint margins and hand orientation, so it needs retraining or a wider randomisation.</li>
+  <li>The angle between the prongs and the hand axis changes every time the charger is re-gripped (13.9–20.9° measured). Training covers 9–21°; outside that range the charger has to be re-gripped and the prong-tip transform taught again.</li>
+</ul>
+
+<h2 id="videos">Videos</h2>
+
+<div class="row">
+    <div class="col-sm-6 mt-3 mt-md-0">
+        
+
+<figure>
+
+  
+
+  <video src="/assets/video/insertanything/run_01.mp4" class="img-fluid rounded z-depth-1" width="auto" height="auto" controls="" muted=""></video>
+
+  
+
+</figure>
+
+    </div>
+    <div class="col-sm-6 mt-3 mt-md-0">
+        
+
+<figure>
+
+  
+
+  <video src="/assets/video/insertanything/run_02.mp4" class="img-fluid rounded z-depth-1" width="auto" height="auto" controls="" muted=""></video>
+
+  
+
+</figure>
+
+    </div>
+</div>
+<div class="row">
+    <div class="col-sm-6 mt-3 mt-md-0">
+        
+
+<figure>
+
+  
+
+  <video src="/assets/video/insertanything/run_03.mp4" class="img-fluid rounded z-depth-1" width="auto" height="auto" controls="" muted=""></video>
+
+  
+
+</figure>
+
+    </div>
+    <div class="col-sm-6 mt-3 mt-md-0">
+        
+
+<figure>
+
+  
+
+  <video src="/assets/video/insertanything/run_05.mp4" class="img-fluid rounded z-depth-1" width="auto" height="auto" controls="" muted=""></video>
+
+  
+
+</figure>
+
+    </div>
+</div>
+<div class="caption">
+    Clips from the real-robot session on 28 November 2026, at different camera positions. The arm hovers 11 mm above the socket and the policy takes over from force and torque.
+</div>
+
+          </article>
+
+        </div>
+
+          </div>
+        </div>
+        
+      
+    </div>
+
+    <!-- Footer -->    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-copy">
+          © 2026 Yuhang Song
+        </div>
+        <div class="footer-social">
+          <a href="mailto:%6D%65@%79%68%73%63%6F%64%65.%63%6F%6D" title="email"><i class="fas fa-envelope"></i></a>
+            <a href="https://orcid.org/0009-0008-7920-2997" title="ORCID" rel="external nofollow noopener" target="_blank"><i class="ai ai-orcid"></i></a>
+            <a href="https://scholar.google.com/citations?user=SctJiMEAAAAJ" title="Google Scholar" rel="external nofollow noopener" target="_blank"><i class="ai ai-google-scholar"></i></a>
+            <a href="https://github.com/HuskyKingdom" title="GitHub" rel="external nofollow noopener" target="_blank"><i class="fab fa-github"></i></a>
+            <a href="https://www.linkedin.com/in/yuhang-song-5727b9195" title="LinkedIn" rel="external nofollow noopener" target="_blank"><i class="fab fa-linkedin"></i></a>
+            
+
+        </div>
+      </div>
+    </footer>
+
+
+    <!-- JavaScripts -->
+    <!-- jQuery -->
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
+
+    <!-- Bootsrap & MDB scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/js/bootstrap.bundle.min.js" integrity="sha256-fgLAgv7fyCGopR/gBNq2iW3ZKIdqIcyshnUULC4vex8=" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mdbootstrap@4.20.0/js/mdb.min.js" integrity="sha256-NdbiivsvWt7VYCt6hYNT3h/th9vSTL4EDWeGs5SN3DA=" crossorigin="anonymous"></script>
+
+    <!-- Masonry & imagesLoaded -->
+  <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@4/imagesloaded.pkgd.min.js"></script>
+  <script defer src="/assets/js/masonry.js" type="text/javascript"></script>
+    
+  <!-- Medium Zoom JS -->
+  <script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.0.8/dist/medium-zoom.min.js" integrity="sha256-7PhEpEWEW0XXQ0k6kQrPKwuoIomz8R8IYyuU1Qew4P8=" crossorigin="anonymous"></script>
+  <script defer src="/assets/js/zoom.js"></script>
+  <!-- Sidebar Table of Contents -->
+  <script defer src="https://cdn.rawgit.com/afeld/bootstrap-toc/v1.0.1/dist/bootstrap-toc.min.js"></script>
+
+
+  <!-- Bootstrap Table -->
+  <script defer src="https://unpkg.com/bootstrap-table@1.21.4/dist/bootstrap-table.min.js"></script>
+
+  <!-- Load Common JS -->
+  <script src="/assets/js/no_defer.js"></script>
+  <script defer src="/assets/js/common.js"></script>
+  <script defer src="/assets/js/copy_code.js" type="text/javascript"></script>
+
+    
+  <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script>
+  <script async src="https://badge.dimensions.ai/badge.js"></script>
+
+	    <!-- MathJax -->
+  <script type="text/javascript">
+    window.MathJax = {
+      tex: {
+        tags: 'ams'
+      }
+    };
+  </script>
+  <script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.0/es5/tex-mml-chtml.js"></script>
+
+	    
+	    
+
+	    <script src="/assets/js/list_pagination.js"></script>
+	  </body>
+	</html>
