@@ -18,6 +18,23 @@ toc:
     A real-robot run. The policy inserts the charger into a socket of the power strip, correcting the last millimetres from wrist force and torque.
 </div>
 
+## Three insertions
+
+<div class="row">
+    <div class="col-sm-4 mt-3 mt-md-0">
+        {% include video.html path="assets/video/insertanything/three_charger.mp4" class="img-fluid rounded z-depth-1" controls=true muted=true %}
+    </div>
+    <div class="col-sm-4 mt-3 mt-md-0">
+        {% include video.html path="assets/video/insertanything/three_plug.mp4" class="img-fluid rounded z-depth-1" controls=true muted=true %}
+    </div>
+    <div class="col-sm-4 mt-3 mt-md-0">
+        {% include video.html path="assets/video/insertanything/three_usb.mp4" class="img-fluid rounded z-depth-1" controls=true muted=true %}
+    </div>
+</div>
+<div class="caption">
+    The latest real-robot runs, recorded on 7 December 2026. Left: the charger into the power strip. Centre: a corded plug into the power strip. Right: a USB cable into a charger standing on the strip.
+</div>
+
 ## Overview
 
 The last millimetres of an insertion are decided by contact, not by vision. A camera can find the socket to within a few millimetres, but the prongs still have to pass a shutter, find two chamfered holes and slide in without wedging. On a Marvin M6S arm, the camera places the plug 11 mm above the estimated hole and a learned policy takes over from there.

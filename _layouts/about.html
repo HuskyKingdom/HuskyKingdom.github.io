@@ -48,9 +48,9 @@ layout: default
 
           <!-- News -->
           {% if page.news and site.announcements.enabled -%}
-          <section class="home-card home-card-narrow">
+          <section class="home-card home-card-narrow news-card">
             <h2 class="card-label">News</h2>
-            {%- include news.html limit=true %}
+            {%- include news.html limit=true page_size=6 %}
           </section>
           {%- endif %}
 

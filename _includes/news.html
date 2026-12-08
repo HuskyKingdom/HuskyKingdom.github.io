@@ -1,4 +1,4 @@
-	          <div class="news paginated-list" data-page-size="5">
+	          <div class="news paginated-list" data-page-size="{{ include.page_size | default: 5 }}">
 	            {% if site.news != blank -%}
 	            {%- assign news_size = site.news | size -%}
 	            <div class="table-responsive">
