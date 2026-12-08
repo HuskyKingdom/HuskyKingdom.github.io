@@ -1473,6 +1473,22 @@ html[data-theme=dark] .fa-sun {
   margin: 0;
 }
 
+/* The News card is stretched to the height of the Projects card beside it:
+   let the list fill it and keep the page buttons at the bottom. */
+.home-card.news-card {
+  display: flex;
+  flex-direction: column;
+}
+.home-card.news-card .news {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+.home-card.news-card .list-pagination {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
 /* News table inside a card */
 .home-card .news .table-responsive {
   margin: 0;
