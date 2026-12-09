@@ -2,9 +2,9 @@
 layout: page
 permalink: /publications/
 title: Publications
-description: Publications by Yuhang Song (宋宇航) at the University of Liverpool and National Tsing Hua University, on embodied AI, vision-and-language navigation and robot learning.
+description: "All publications are listed below:"
 years: [2026, 2025, 2024]
-nav: false
+nav: true
 nav_order: 1
 ---
 <!-- _pages/publications.md -->
